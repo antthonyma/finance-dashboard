@@ -1,0 +1,202 @@
+import { useState, useEffect } from 'react'
+import api from '../services/api'
+import { useAuth } from '../context/AuthContext'
+
+const Dashboard = () => {
+    const { user, logout } = useAuth()
+
+    const [transactions, setTransactions] = useState([])
+    const [loading, setLoading] = useState(true)
+
+    const [formData, setFormData] = useState({
+        type: 'expense',
+        amount: '',
+        description: '',
+        category: '',
+        date: '',
+        notes: ''
+    })
+
+    const fetchTransactions = async () => {
+        try {
+            const response = await api.get('/transactions')
+            setTransactions(response.data)
+        } catch (err) {
+            console.error('Failed to fetch transactions:', err)
+        } finally {
+            setLoading(false)
+        }
+    }
+
+    useEffect(() => {
+        fetchTransactions()
+    }, [])
+
+    const handleChange = (e) => {
+        setFormData({ ...formData, [e.target.name]: e.target.value })
+    }
+
+    const handleSubmit = async (e) => {
+        e.preventDefault()
+
+        try {
+            await api.post('/transactions', formData)
+
+            setFormData({
+                type: 'expense',
+                amount: '',
+                description: '',
+                category: '',
+                date: '',
+                notes: ''
+            })
+
+            fetchTransactions()
+        } catch (err) {
+            console.error('Failed to create transaction:', err)
+        }
+    }
+
+    const handleDelete = async (id) => {
+        try {
+            await api.delete(`/transactions/${id}`)
+            fetchTransactions()
+        } catch (err) {
+            console.error('Failed to delete transaction:', err)
+        }
+    }
+
+    return (
+        <div className="min-h-screen bg-gray-100 p-8">
+            <div className="max-w-4xl mx-auto">
+                <div className="flex justify-between items-center mb-6">
+                    <h1 className="text-3xl font-bold">Welcome, {user?.full_name}</h1>
+                    <button
+                        onClick={logout}
+                        className="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700"
+                    >
+                        Log Out
+                    </button>
+                </div>
+
+                <div className="bg-white p-6 rounded-lg shadow mb-6">
+                    <h2 className="text-xl font-semibold mb-4">Add Transaction</h2>
+                    <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-sm font-medium mb-1">Type</label>
+                            <select
+                                name="type"
+                                value={formData.type}
+                                onChange={handleChange}
+                                className="w-full border rounded px-3 py-2"
+                            >
+                                <option value="expense">Expense</option>
+                                <option value="income">Income</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium mb-1">Amount</label>
+                            <input
+                                type="number"
+                                name="amount"
+                                step="0.01"
+                                value={formData.amount}
+                                onChange={handleChange}
+                                required
+                                className="w-full border rounded px-3 py-2"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium mb-1">Description</label>
+                            <input
+                                type="text"
+                                name="description"
+                                value={formData.description}
+                                onChange={handleChange}
+                                className="w-full border rounded px-3 py-2"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium mb-1">Category</label>
+                            <input
+                                type="text"
+                                name="category"
+                                value={formData.category}
+                                onChange={handleChange}
+                                placeholder="e.g. food, rent, transport"
+                                className="w-full border rounded px-3 py-2"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-medium mb-1">Date</label>
+                            <input
+                                type="date"
+                                name="date"
+                                value={formData.date}
+                                onChange={handleChange}
+                                required
+                                className="w-full border rounded px-3 py-2"
+                            />
+                        </div>
+
+                        <div className="col-span-2">
+                            <button
+                                type="submit"
+                                className="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700"
+                            >
+                                Add Transaction
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div className="bg-white p-6 rounded-lg shadow">
+                    <h2 className="text-xl font-semibold mb-4">Transactions</h2>
+
+                    {loading ? (
+                        <p>Loading...</p>
+                    ) : transactions.length === 0 ? (
+                        <p className="text-gray-500">No transactions yet. Add one above!</p>
+                    ) : (
+                        <div className="space-y-2">
+                            {transactions.map((t) => (
+                                <div
+                                    key={t.id}
+                                    className="flex justify-between items-center border-b pb-2"
+                                >
+                                    <div>
+                                        <p className="font-medium">{t.description || t.category}</p>
+                                        <p className="text-sm text-gray-500">
+                                            {t.category} • {new Date(t.date).toLocaleDateString()}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-4">
+                                        <span
+                                            className={
+                                                t.type === 'income' ? 'text-green-600' : 'text-red-600'
+                                            }
+                                        >
+                                            {t.type === 'income' ? '+' : '-'}${Number(t.amount).toFixed(2)}
+                                        </span>
+                                        <button
+                                            onClick={() => handleDelete(t.id)}
+                                            className="text-red-500 hover:text-red-700 text-sm"
+                                        >
+                                            Delete
+                                        </button>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            </div>
+        </div>
+    )
+}
+
+export default Dashboard
