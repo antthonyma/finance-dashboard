@@ -1,13 +1,18 @@
 import { useState, useEffect } from 'react'
 import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import SummaryCards from '../components/SummaryCards'
+import Charts from '../components/Charts'
+import {
+    calculateSummary,
+    calculateCategoryData,
+    calculateMonthlyData
+} from '../utils/calculations'
 
 const Dashboard = () => {
     const { user, logout } = useAuth()
-
     const [transactions, setTransactions] = useState([])
     const [loading, setLoading] = useState(true)
-
     const [formData, setFormData] = useState({
         type: 'expense',
         amount: '',
@@ -31,6 +36,10 @@ const Dashboard = () => {
     useEffect(() => {
         fetchTransactions()
     }, [])
+
+    const summary = calculateSummary(transactions)
+    const categoryData = calculateCategoryData(transactions)
+    const monthlyData = calculateMonthlyData(transactions)
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -68,7 +77,7 @@ const Dashboard = () => {
 
     return (
         <div className="min-h-screen bg-gray-100 p-8">
-            <div className="max-w-4xl mx-auto">
+            <div className="max-w-5xl mx-auto">
                 <div className="flex justify-between items-center mb-6">
                     <h1 className="text-3xl font-bold">Welcome, {user?.full_name}</h1>
                     <button
@@ -78,6 +87,12 @@ const Dashboard = () => {
                         Log Out
                     </button>
                 </div>
+
+                <SummaryCards {...summary} />
+
+                {!loading && (
+                    <Charts categoryData={categoryData} monthlyData={monthlyData} />
+                )}
 
                 <div className="bg-white p-6 rounded-lg shadow mb-6">
                     <h2 className="text-xl font-semibold mb-4">Add Transaction</h2>
@@ -121,14 +136,24 @@ const Dashboard = () => {
 
                         <div>
                             <label className="block text-sm font-medium mb-1">Category</label>
-                            <input
-                                type="text"
+                            <select
                                 name="category"
                                 value={formData.category}
                                 onChange={handleChange}
-                                placeholder="e.g. food, rent, transport"
                                 className="w-full border rounded px-3 py-2"
-                            />
+                            >
+                                <option value="">Select category</option>
+                                <option value="housing">Housing</option>
+                                <option value="food">Food</option>
+                                <option value="transport">Transport</option>
+                                <option value="entertainment">Entertainment</option>
+                                <option value="healthcare">Healthcare</option>
+                                <option value="education">Education</option>
+                                <option value="shopping">Shopping</option>
+                                <option value="utilities">Utilities</option>
+                                <option value="savings">Savings</option>
+                                <option value="other">Other</option>
+                            </select>
                         </div>
 
                         <div>
@@ -171,15 +196,11 @@ const Dashboard = () => {
                                     <div>
                                         <p className="font-medium">{t.description || t.category}</p>
                                         <p className="text-sm text-gray-500">
-                                            {t.category} • {new Date(t.date).toLocaleDateString()}
+                                            {t.category} • {new Date(t.date).toLocaleDateString('en-CA', { timeZone: 'UTC' })}
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-4">
-                                        <span
-                                            className={
-                                                t.type === 'income' ? 'text-green-600' : 'text-red-600'
-                                            }
-                                        >
+                                        <span className={t.type === 'income' ? 'text-green-600 font-medium' : 'text-red-600 font-medium'}>
                                             {t.type === 'income' ? '+' : '-'}${Number(t.amount).toFixed(2)}
                                         </span>
                                         <button
