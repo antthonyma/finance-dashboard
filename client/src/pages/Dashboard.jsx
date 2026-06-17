@@ -3,15 +3,18 @@ import api from '../services/api'
 import { useAuth } from '../context/AuthContext'
 import SummaryCards from '../components/SummaryCards'
 import Charts from '../components/Charts'
+import BudgetGoals from '../components/BudgetGoals'
 import {
     calculateSummary,
     calculateCategoryData,
-    calculateMonthlyData
+    calculateMonthlyData,
+    calculateBudgetProgress
 } from '../utils/calculations'
 
 const Dashboard = () => {
     const { user, logout } = useAuth()
     const [transactions, setTransactions] = useState([])
+    const [budgetGoals, setBudgetGoals] = useState([])
     const [loading, setLoading] = useState(true)
     const [formData, setFormData] = useState({
         type: 'expense',
@@ -33,13 +36,27 @@ const Dashboard = () => {
         }
     }
 
+    const fetchBudgetGoals = async () => {
+        try {
+            const response = await api.get('/budget')
+            setBudgetGoals(response.data)
+        } catch (err) {
+            console.error('Failed to fetch budget goals:', err)
+        }
+    }
+
     useEffect(() => {
-        fetchTransactions()
+        const loadData = async () => {
+            await Promise.all([fetchTransactions(), fetchBudgetGoals()])
+            setLoading(false)
+        }
+        loadData()
     }, [])
 
     const summary = calculateSummary(transactions)
     const categoryData = calculateCategoryData(transactions)
     const monthlyData = calculateMonthlyData(transactions)
+    const budgetProgress = calculateBudgetProgress(budgetGoals, transactions)
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value })
@@ -47,7 +64,6 @@ const Dashboard = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault()
-
         try {
             await api.post('/transactions', formData)
 
@@ -93,6 +109,12 @@ const Dashboard = () => {
                 {!loading && (
                     <Charts categoryData={categoryData} monthlyData={monthlyData} />
                 )}
+
+                <BudgetGoals
+                    goals={budgetProgress}
+                    transactions={transactions}
+                    onGoalsChange={fetchBudgetGoals}
+                />
 
                 <div className="bg-white p-6 rounded-lg shadow mb-6">
                     <h2 className="text-xl font-semibold mb-4">Add Transaction</h2>

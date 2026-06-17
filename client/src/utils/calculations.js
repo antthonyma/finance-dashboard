@@ -57,3 +57,34 @@ export const calculateMonthlyData = (transactions) => {
         (a, b) => new Date(a.month) - new Date(b.month)
     )
 }
+
+export const calculateBudgetProgress = (goals, transactions) => {
+    const now = new Date()
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`
+
+    const thisMonthGoals = goals.filter(g => g.month.slice(0, 7) === currentMonth.slice(0, 7))
+
+    return thisMonthGoals.map(goal => {
+        const spent = transactions
+            .filter(t =>
+                t.type === 'expense' &&
+                t.category === goal.category &&
+                t.date.slice(0, 7) === currentMonth.slice(0, 7)
+            )
+            .reduce((acc, t) => acc + Number(t.amount), 0)
+
+        const limit = Number(goal.monthly_limit)
+
+        const percentage = Math.min((spent / limit) * 100, 100)
+
+        const over = spent > limit
+
+        return {
+            ...goal,
+            spent,
+            limit,
+            percentage,
+            over
+        }
+    })
+}
