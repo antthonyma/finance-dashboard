@@ -5,6 +5,7 @@ import SummaryCards from '../components/SummaryCards'
 import Charts from '../components/Charts'
 import BudgetGoals from '../components/BudgetGoals'
 import CSVImport from '../components/CSVImport'
+import AIReport from '../components/AIReport'
 import {
     calculateSummary,
     calculateCategoryData,
@@ -92,6 +93,19 @@ const Dashboard = () => {
         }
     }
 
+    const [concerns, setConcerns] = useState('')
+    const [concernsSaved, setConcernsSaved] = useState(false)
+
+    const handleSaveConcerns = async () => {
+        try {
+            await api.put('/auth/concerns', { financial_concerns: concerns })
+            setConcernsSaved(true)
+            setTimeout(() => setConcernsSaved(false), 3000)
+        } catch (err) {
+            console.error('Failed to save concerns:', err)
+        }
+    }
+
     return (
         <div className="min-h-screen bg-gray-100 p-8">
             <div className="max-w-5xl mx-auto">
@@ -119,6 +133,8 @@ const Dashboard = () => {
                     transactions={transactions}
                     onGoalsChange={fetchBudgetGoals}
                 />
+
+                <AIReport />
 
                 <div className="bg-white p-6 rounded-lg shadow mb-6">
                     <h2 className="text-xl font-semibold mb-4">Add Transaction</h2>
@@ -239,6 +255,31 @@ const Dashboard = () => {
                                 </div>
                             ))}
                         </div>
+                    )}
+                </div>
+            </div>
+            <div className="bg-white p-6 rounded-lg shadow mt-6">
+                <h2 className="text-xl font-semibold mb-2">Your Financial Goals & Concerns</h2>
+                <p className="text-sm text-gray-500 mb-3">
+                    Tell the AI what matters to you — saving for a house, paying off debt, building an
+                    emergency fund — and it will tailor the report to your situation.
+                </p>
+                <textarea
+                    value={concerns}
+                    onChange={(e) => setConcerns(e.target.value)}
+                    rows={3}
+                    placeholder="e.g. I want to pay off my student loans in 2 years and save for a down payment..."
+                    className="w-full border rounded px-3 py-2 text-sm"
+                />
+                <div className="flex items-center gap-3 mt-2">
+                    <button
+                        onClick={handleSaveConcerns}
+                        className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 text-sm"
+                    >
+                        Save
+                    </button>
+                    {concernsSaved && (
+                        <span className="text-green-600 text-sm">Saved! This will be included in your next report.</span>
                     )}
                 </div>
             </div>

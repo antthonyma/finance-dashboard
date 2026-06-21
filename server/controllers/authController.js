@@ -92,3 +92,19 @@ export const login = async (req, res) => {
         res.status(500).json({ error: 'Server error during login.' })
     }
 }
+
+export const updateConcerns = async (req, res) => {
+    const userId = req.user.id
+    const { financial_concerns } = req.body
+
+    try {
+        await pool.query(
+            'UPDATE users SET financial_concerns = $1 WHERE id = $2',
+            [financial_concerns, userId]
+        )
+        res.json({ message: 'Financial concerns updated.' })
+    } catch (err) {
+        console.error('Update concerns error:', err)
+        res.status(500).json({ error: 'Failed to update concerns.' })
+    }
+}

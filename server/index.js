@@ -8,6 +8,7 @@ import authRoutes from './routes/auth.js'
 import transactionRoutes from './routes/transactions.js'
 import budgetRoutes from './routes/budget.js'
 import importRoutes from './routes/import.js'
+import reportRoutes from './routes/report.js'
 
 const app = express()
 
@@ -18,6 +19,7 @@ app.use('/api/auth', authRoutes)
 app.use('/api/transactions', transactionRoutes)
 app.use('/api/budget', budgetRoutes)
 app.use('/api/import', importRoutes)
+app.use('/api/report', reportRoutes)
 
 app.get('/api/health', (req, res) => {
     res.json({ message: 'Server is running!' })
