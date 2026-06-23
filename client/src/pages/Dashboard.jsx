@@ -6,12 +6,14 @@ import Charts from '../components/Charts'
 import BudgetGoals from '../components/BudgetGoals'
 import CSVImport from '../components/CSVImport'
 import AIReport from '../components/AIReport'
+import LoadingSkeleton from '../components/LoadingSkeleton'
 import {
     calculateSummary,
     calculateCategoryData,
     calculateMonthlyData,
     calculateBudgetProgress
 } from '../utils/calculations'
+import toast from 'react-hot-toast'
 
 const Dashboard = () => {
     const { user, logout } = useAuth()
@@ -32,7 +34,7 @@ const Dashboard = () => {
             const response = await api.get('/transactions')
             setTransactions(response.data)
         } catch (err) {
-            console.error('Failed to fetch transactions:', err)
+            toast.error('Failed to load transactions.')
         } finally {
             setLoading(false)
         }
@@ -43,7 +45,7 @@ const Dashboard = () => {
             const response = await api.get('/budget')
             setBudgetGoals(response.data)
         } catch (err) {
-            console.error('Failed to fetch budget goals:', err)
+            toast.error('Failed to load budget goals.')
         }
     }
 
@@ -79,8 +81,9 @@ const Dashboard = () => {
             })
 
             fetchTransactions()
+            toast.success('Transaction added!')
         } catch (err) {
-            console.error('Failed to create transaction:', err)
+            toast.error('Failed to add transaction.')
         }
     }
 
@@ -89,7 +92,7 @@ const Dashboard = () => {
             await api.delete(`/transactions/${id}`)
             fetchTransactions()
         } catch (err) {
-            console.error('Failed to delete transaction:', err)
+            toast.error('Failed to delete transaction.')
         }
     }
 
@@ -99,10 +102,11 @@ const Dashboard = () => {
     const handleSaveConcerns = async () => {
         try {
             await api.put('/auth/concerns', { financial_concerns: concerns })
+            toast.success('Concerns saved!')
             setConcernsSaved(true)
             setTimeout(() => setConcernsSaved(false), 3000)
         } catch (err) {
-            console.error('Failed to save concerns:', err)
+            toast.error('Failed to save concerns.')
         }
     }
 
@@ -124,7 +128,9 @@ const Dashboard = () => {
 
                 <SummaryCards {...summary} />
 
-                {!loading && (
+                {loading ? (
+                    <LoadingSkeleton />
+                ) : (
                     <Charts categoryData={categoryData} monthlyData={monthlyData} />
                 )}
 
