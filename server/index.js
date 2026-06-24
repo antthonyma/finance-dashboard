@@ -13,12 +13,18 @@ import reportRoutes from './routes/report.js'
 const app = express()
 
 app.use(cors({
-    origin: [
-        'http://localhost:5173',
-        process.env.FRONTEND_URL
-    ].filter(Boolean)
+    origin: (origin, callback) => {
+        const allowed = [
+            'http://localhost:5173',
+            process.env.FRONTEND_URL,
+        ]
+        if (!origin || allowed.includes(origin) || origin.endsWith('.vercel.app')) {
+            callback(null, true)
+        } else {
+            callback(new Error('Not allowed by CORS'))
+        }
+    }
 }))
-app.use(express.json())
 
 app.use('/api/auth', authRoutes)
 app.use('/api/transactions', transactionRoutes)
