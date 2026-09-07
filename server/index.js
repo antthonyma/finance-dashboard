@@ -1,3 +1,4 @@
+import pool from './db/pool.js'
 import dotenv from 'dotenv'
 dotenv.config()
 
@@ -33,8 +34,13 @@ app.use('/api/budget', budgetRoutes)
 app.use('/api/import', importRoutes)
 app.use('/api/report', reportRoutes)
 
-app.get('/api/health', (req, res) => {
-    res.json({ message: 'Server is running!' })
+app.get('/api/health', async (req, res) => {
+    try {
+        await pool.query('SELECT 1')
+        res.json({ message: 'Server is running!' })
+    } catch (err) {
+        res.status(500).json({ message: 'Database connection failed.' })
+    }
 })
 
 const PORT = process.env.PORT || 5000
